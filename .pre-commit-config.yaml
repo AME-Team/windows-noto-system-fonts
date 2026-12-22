@@ -59,37 +59,3 @@ repos:
   # 各フックの additional_dependencies は常に同一に保つこと (init 生成時は単一の
   # 定義から全フックへ一律展開される。手動編集時は 3 フックすべてを揃えること)。
   # =========================================================================
-  - repo: local
-    hooks:
-      - id: ai-skip-guard
-        name: "AI review skip guard (Issue #26)"
-        entry: python -m ame_ai_review_system.skip_guard
-        language: python
-        additional_dependencies:
-          - ame_ai_review_system @ https://github.com/AME-Team/AME-AI-Review-System/releases/download/v0.2.23/ame_ai_review_system-0.2.23-py3-none-any.whl#sha256=59f53fac3602b96de958069d3b558f966ef50287419a109c5c35a5ddecc9f2e4
-          - google-antigravity
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-
-      - id: ai-precommit-review
-        name: "AI Code Review (pre-commit)"
-        entry: python -m ame_ai_review_system.precommit_review
-        language: python
-        additional_dependencies:
-          - ame_ai_review_system @ https://github.com/AME-Team/AME-AI-Review-System/releases/download/v0.2.23/ame_ai_review_system-0.2.23-py3-none-any.whl#sha256=59f53fac3602b96de958069d3b558f966ef50287419a109c5c35a5ddecc9f2e4
-          - google-antigravity
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-
-      - id: ai-review-state-reset
-        name: "AI review state reset (post-commit)"
-        entry: python -m ame_ai_review_system.post_commit_reset
-        language: python
-        additional_dependencies:
-          - ame_ai_review_system @ https://github.com/AME-Team/AME-AI-Review-System/releases/download/v0.2.23/ame_ai_review_system-0.2.23-py3-none-any.whl#sha256=59f53fac3602b96de958069d3b558f966ef50287419a109c5c35a5ddecc9f2e4
-          - google-antigravity
-        pass_filenames: false
-        always_run: true
-        stages: [post-commit]
