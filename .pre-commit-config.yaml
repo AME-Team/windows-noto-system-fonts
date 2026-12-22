@@ -1,12 +1,8 @@
 ---
-# AME AI Review System — pre-commit profile: python
-# Python 静的解析 (ruff/mypy/pyright/codespell) + AI レビューフック。
+# pre-commit profile: python
+# Python 静的解析 (ruff/mypy/pyright/codespell)。
 minimum_pre_commit_version: "4.0.0"
-# Issue #82: ai-review-state-reset (stages: [post-commit]) が standard install で
-# 入るよう post-commit を明示する。既存クローンで pre-commit install 済みの場合は
-#   pre-commit install -t pre-commit -t post-commit
-# を再実行すること。
-default_install_hook_types: [pre-commit, post-commit]
+default_install_hook_types: [pre-commit]
 fail_fast: true
 
 repos:
@@ -44,18 +40,3 @@ repos:
     rev: v0.17.2
     hooks:
       - id: markdownlint-cli2
-
-  # =========================================================================
-  # AME AI Review System — Gate 1 AI review hooks
-  # pre-commit が `language: python` の venv へ wheel を自動導入するため、
-  # 絶対パスのハードコードは不要 (各環境で解決される)。初回実行時のみ
-  # GitHub Releases の wheel 取得にネットワークが必要 (以降はキャッシュ)。
-  # オフライン/制限環境では `ame-ai-reviewer init --python <path>` を使うと
-  # `language: system` で生成され、事前に導入した Python で実行される。
-  # 供給チェーン対策として wheel は `#sha256=` で内容を固定する (Issue #84)。
-  # claude / antigravity エンジン利用時は `additional_dependencies` へ
-  # 対応する Python SDK を追加すること (init --engine で自動追加、手動編集時は
-  # 手動追加が必要) (Issue #114)。
-  # 各フックの additional_dependencies は常に同一に保つこと (init 生成時は単一の
-  # 定義から全フックへ一律展開される。手動編集時は 3 フックすべてを揃えること)。
-  # =========================================================================
