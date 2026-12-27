@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   pre-commit:
-    name: pre-commit run --all-files
+    name: Static Analysis (pre-commit)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
