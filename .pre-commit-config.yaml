@@ -1,42 +1,256 @@
 ---
-# pre-commit profile: python
-# Python 静的解析 (ruff/mypy/pyright/codespell)。
+# =============================================================================
+# Pre-commit Hooks — windows-noto-system-fonts
+# =============================================================================
+# Single source of truth for static analysis. PR CI
+# (.github/workflows/static-analysis.yml) runs `pre-commit run --all-files`
+# with the exact same hooks, so local and CI behaviour are identical.
+#
+# Setup:
+#   uv sync --locked --group dev
+#   npm ci
+#   pre-commit install --install-hooks
+#
+# Run everything:
+#   pre-commit run --all-files
+# =============================================================================
+
 minimum_pre_commit_version: "4.0.0"
 default_install_hook_types: [pre-commit]
-fail_fast: true
+fail_fast: false
+
+exclude: |
+  (?x)^(
+      \.venv/.*|
+      node_modules/.*|
+      \.git/.*|
+      dist/.*|
+      build/.*|
+      extracted_noto_fonts/.*|
+      package-lock\.json|
+      uv\.lock
+  )$
 
 repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.11.0
-    hooks:
-      - id: ruff
-        args: [--fix]
-      - id: ruff-format
-
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v1.13.0
-    hooks:
-      - id: mypy
-        additional_dependencies: []
-
-  - repo: https://github.com/codespell-project/codespell
-    rev: v2.3.0
-    hooks:
-      - id: codespell
-
+  # ---------------------------------------------------------------------------
+  # 1. Generic file hygiene (whitespace, EOF, YAML/TOML/JSON syntax, secrets)
+  # ---------------------------------------------------------------------------
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v5.0.0
+    rev: v6.0.0
     hooks:
       - id: trailing-whitespace
+        exclude: \.md$
       - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+        exclude: \.(bat|cmd|ps1)$
       - id: check-yaml
-      - id: check-json
+        args: [--unsafe]
       - id: check-toml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-symlinks
+      - id: detect-private-key
       - id: check-added-large-files
         args: [--maxkb=5000]
-      - id: check-merge-conflict
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+      - id: forbid-new-submodules
+      - id: check-ast
+      - id: debug-statements
+      - id: check-builtin-literals
+      - id: check-docstring-first
 
-  - repo: https://github.com/DavidAnson/markdownlint-cli2
-    rev: v0.17.2
+  # ---------------------------------------------------------------------------
+  # 2. Repository policy checks (local, dependency-free scripts)
+  # ---------------------------------------------------------------------------
+  - repo: local
     hooks:
+      - id: prohibit-suppression-comments
+        name: "policy: prohibit error-suppression directives"
+        entry: python -m scripts.check_suppression_comments
+        language: python
+        types: [text]
+      - id: text-policy
+        name: "policy: UTF-8 / newline / whitespace / dotfile rules"
+        entry: python -m scripts.check_text_policy
+        language: python
+        types: [text]
+      - id: json-strict
+        name: "policy: strict JSON (duplicate keys, NaN/Infinity, BOM)"
+        entry: python -m scripts.check_json_strict
+        language: python
+        types: [json]
+      - id: bat-files
+        name: "policy: batch file encoding, CRLF, labels, limits"
+        entry: python -m scripts.check_bat_files
+        language: python
+        files: \.(bat|cmd)$
+        types: [text]
+      - id: static-analysis-coverage
+        name: "policy: every extension mapped to hooks"
+        entry: python -m scripts.check_static_analysis_coverage
+        language: python
+        always_run: true
+        pass_filenames: false
+      - id: package-integrity
+        name: "package: pyproject / uv.lock consistency and compile"
+        entry: python -m scripts.check_package
+        language: python
+        files: ^(pyproject\.toml|uv\.lock|.*\.py)$
+        pass_filenames: false
+
+  # ---------------------------------------------------------------------------
+  # 3. Python — ruff (ALL + preview), formatter, mypy strict, pyright strict
+  # ---------------------------------------------------------------------------
+  - repo: local
+    hooks:
+      - id: ruff
+        name: "ruff (select=ALL, preview) with autofix"
+        entry: uv run --locked ruff check --fix --show-fixes
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: "ruff format"
+        entry: uv run --locked ruff format
+        language: system
+        types: [python]
+      - id: mypy
+        name: "mypy (strict)"
+        entry: uv run --locked mypy
+        language: system
+        types: [python]
+      - id: pyright
+        name: "pyright (strict, --warnings)"
+        entry: uv run --locked pyright --warnings
+        language: system
+        files: ^(.*\.py|pyproject\.toml)$
+        pass_filenames: false
+      - id: bandit
+        name: "bandit (security, all severities)"
+        entry: uv run --locked bandit -c pyproject.toml -r . -q
+        language: system
+        files: \.py$
+        pass_filenames: false
+      - id: semgrep
+        name: "semgrep (p/python + p/secrets)"
+        entry: >-
+          uvx --from semgrep==1.190.0 semgrep scan --error --metrics=off --config p/python
+          --config p/secrets --exclude .venv --exclude node_modules --exclude dist
+          --exclude extracted_noto_fonts .
+        language: system
+        files: \.py$
+        pass_filenames: false
+
+  # ---------------------------------------------------------------------------
+  # 4. Dependency and package security
+  # ---------------------------------------------------------------------------
+  - repo: local
+    hooks:
+      - id: uv-lock
+        name: "uv lock --check"
+        entry: uv lock --check
+        language: system
+        files: ^(pyproject\.toml|uv\.lock)$
+        pass_filenames: false
+      - id: pip-audit
+        name: "pip-audit (all vulnerabilities)"
+        entry: uv run --locked --group dev pip-audit
+        language: system
+        files: ^(pyproject\.toml|uv\.lock)$
+        pass_filenames: false
+      - id: npm-ls
+        name: "npm ls --all (dependency tree integrity)"
+        entry: npm ls --all
+        language: system
+        files: ^(package\.json|package-lock\.json)$
+        pass_filenames: false
+      - id: npm-audit
+        name: "npm audit (all severities)"
+        entry: npm audit --audit-level=low
+        language: system
+        files: ^(package\.json|package-lock\.json)$
+        pass_filenames: false
+
+  # ---------------------------------------------------------------------------
+  # 5. Secrets and spelling
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks
+        name: "gitleaks (secret scanner, all files)"
+        entry: gitleaks dir --config .gitleaks.toml --redact --verbose .
+        pass_filenames: false
+
+  - repo: local
+    hooks:
+      - id: codespell
+        name: "codespell"
+        entry: uv run --locked codespell --check-hidden
+        language: system
+        types: [text]
+        exclude: ^(package-lock\.json|uv\.lock)$
+
+  # ---------------------------------------------------------------------------
+  # 6. YAML / Markdown / TOML / JS formatting
+  # ---------------------------------------------------------------------------
+  - repo: local
+    hooks:
+      - id: yamllint
+        name: "yamllint (--strict)"
+        entry: uv run --locked yamllint --strict -c .yamllint.yaml
+        language: system
+        types: [yaml]
+      - id: actionlint
+        name: "actionlint (GitHub Actions)"
+        entry: uv run --locked actionlint
+        language: system
+        files: ^\.github/workflows/.*\.ya?ml$
+        types: [yaml]
+      - id: prettier
+        name: "prettier --check (markdown/yaml/json)"
+        entry: npm exec --no -- prettier --check
+        language: system
+        types_or: [markdown, yaml, json]
+        exclude: ^(package-lock\.json|uv\.lock)$
       - id: markdownlint-cli2
+        name: "markdownlint-cli2 (noInlineConfig)"
+        entry: npm exec --no -- markdownlint-cli2
+        language: system
+        types: [markdown]
+        pass_filenames: true
+      - id: textlint
+        name: "textlint (Japanese prose)"
+        entry: npm exec --no -- textlint
+        language: system
+        types: [markdown]
+        pass_filenames: true
+        require_serial: true
+      - id: taplo-fmt
+        name: "taplo fmt --check"
+        entry: uv run --locked taplo fmt --check
+        language: system
+        types: [toml]
+      - id: taplo-lint
+        name: "taplo lint"
+        entry: uv run --locked taplo lint
+        language: system
+        types: [toml]
+
+  # ---------------------------------------------------------------------------
+  # 7. Shell (future-proof: enforced whenever a .sh file is added)
+  # ---------------------------------------------------------------------------
+  - repo: local
+    hooks:
+      - id: shellcheck
+        name: "shellcheck (severity=style)"
+        entry: uv run --locked shellcheck --external-sources --severity=style
+        language: system
+        types: [shell]
+      - id: shfmt
+        name: "shfmt -d"
+        entry: uv run --locked shfmt -d
+        language: system
+        types: [shell]

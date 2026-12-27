@@ -1,0 +1,22 @@
+# Prettier ignore list for windows-noto-system-fonts
+node_modules/
+.venv/
+.git/
+dist/
+build/
+extracted_noto_fonts/
+
+# Machine-generated lockfiles
+package-lock.json
+uv.lock
+
+# Reference text preserved verbatim
+LICENSE
+
+# Binaries
+*.ttf
+*.ttc
+*.otf
+*.zip
+*.png
+*.ico

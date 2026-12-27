@@ -1,0 +1,59 @@
+{
+  "description": "Every file extension used in this repository mapped to the pre-commit hooks that analyse it.",
+  "extensions": {
+    ".py": [
+      "prohibit-suppression-comments",
+      "text-policy",
+      "package-integrity",
+      "ruff",
+      "ruff-format",
+      "mypy",
+      "pyright",
+      "bandit",
+      "semgrep",
+      "codespell"
+    ],
+    ".bat": ["prohibit-suppression-comments", "bat-files", "text-policy"],
+    ".md": [
+      "prohibit-suppression-comments",
+      "text-policy",
+      "prettier",
+      "markdownlint-cli2",
+      "textlint",
+      "codespell"
+    ],
+    ".json": [
+      "prohibit-suppression-comments",
+      "text-policy",
+      "json-strict",
+      "prettier",
+      "npm-ls",
+      "npm-audit"
+    ],
+    ".yml": [
+      "prohibit-suppression-comments",
+      "text-policy",
+      "yamllint",
+      "actionlint",
+      "prettier",
+      "codespell"
+    ],
+    ".yaml": ["prohibit-suppression-comments", "text-policy", "yamllint", "prettier", "codespell"],
+    ".toml": [
+      "prohibit-suppression-comments",
+      "text-policy",
+      "package-integrity",
+      "taplo-fmt",
+      "taplo-lint",
+      "codespell"
+    ],
+    ".lock": ["package-integrity", "uv-lock", "text-policy"],
+    ".python-version": ["prohibit-suppression-comments", "text-policy"],
+    ".editorconfig": ["text-policy"],
+    ".gitattributes": ["text-policy"],
+    ".gitignore": ["text-policy"],
+    ".markdownlintignore": ["text-policy"],
+    ".prettierignore": ["text-policy"],
+    "LICENSE": ["text-policy", "prohibit-suppression-comments"]
+  }
+}
