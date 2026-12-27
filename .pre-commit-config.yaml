@@ -26,9 +26,7 @@ exclude: |
       \.git/.*|
       dist/.*|
       build/.*|
-      extracted_noto_fonts/.*|
-      package-lock\.json|
-      uv\.lock
+      extracted_noto_fonts/.*
   )$
 
 repos:

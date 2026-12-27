@@ -27,4 +27,7 @@
   - 抑制コメントの検出は `scripts/check_suppression_comments.py` が行います。
 - **PR レビュー**:
   - PR 作成後は GitHub Actions の Static Analysis ワークフローが全フックを実行します。green になるまで修正してください。
-  - 追加レビューが必要な場合は PR に `/request-review` とコメントします。
+  - Gate 1（pre-commit AI レビュー）は廃止済みです。ローカルのゲートは上記の静的解析フックのみです。
+  - 常駐サーバ方式の Gate 2 レビューを依頼する場合は、PR に `/request-review` とコメントします。
+  - レビュー指摘は未解決スレッドがゼロになるまで修正し、各スレッドを解決してください。
+  - 旧 `review_command.yml` / `review_reply.yml` と `.ame-review/` は撤去済みです。新しいワークフローは `.github/workflows/static-analysis.yml` だけです。

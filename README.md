@@ -90,8 +90,29 @@ winget install --id=astral-sh.uv
 プロジェクトの依存関係の初期化：
 
 ```powershell
-uv sync
+uv sync --locked --group dev
 ```
+
+静的解析（markdownlint / textlint / prettier / taplo）には **Node.js 22 以上** も必要です。あわせて以下を実行してください：
+
+```powershell
+npm ci
+pre-commit install --install-hooks
+```
+
+### 静的解析（超厳格ゲート）
+
+コミット前と PR 時に、pre-commit の全フックをローカルと CI で同一条件で実行します。
+
+```powershell
+pre-commit run --all-files
+```
+
+- 全拡張子カバレッジは `scripts/check_static_analysis_coverage.py` が検証します。未対応拡張子を追加すると失敗します。
+- 抑制コメント（noqa、type ignore、eslint-disable など）は禁止です。検出時は `scripts/check_suppression_comments.py` が失敗します。
+- Python は ruff (ALL + preview)、ruff format、mypy strict、pyright `--warnings`、bandit、semgrep を実行します。
+- 依存関係とセキュリティは pip-audit、npm audit（全 severity）、npm ls、gitleaks を実行します。
+- PR を作成すると GitHub Actions の Static Analysis が同じフックを実行します。green になるまで修正してください。
 
 ---
 
