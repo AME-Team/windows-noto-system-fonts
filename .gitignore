@@ -30,3 +30,8 @@ $RECYCLE.BIN/
 .ame-review/*.user.json
 .ame-review/state.json
 .ame-review/cache/
+
+# Static analysis tooling
+node_modules/
+.ruff_cache/
+.pyright/

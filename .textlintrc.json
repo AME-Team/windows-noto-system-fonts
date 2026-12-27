@@ -1,0 +1,16 @@
+{
+  "rules": {
+    "preset-ja-technical-writing": {
+      "sentence-length": {
+        "max": 100
+      },
+      "no-exclamation-question-mark": false,
+      "no-unmatched-pair": false,
+      "ja-no-mixed-period": false,
+      "no-mix-dearu-desumasu": {
+        "preferInList": "ですます"
+      },
+      "ja-unnatural-alphabet": false
+    }
+  }
+}

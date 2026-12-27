@@ -1,10 +1,12 @@
-# -*- coding: utf-8 -*-
+"""Build 100% GDI-compatible Windows system fonts from Google Noto sources."""
+
 import os
 import shutil
 import sys
 import zipfile
+from collections.abc import Iterable
 from contextlib import closing
-from typing import Any, Iterable
+from typing import Any, TypedDict, cast
 
 from fontTools.ttLib import TTCollection, TTFont
 
@@ -15,6 +17,9 @@ from fontTools.ttLib import TTCollection, TTFont
 #: (Issue #3)。置き換え対象の MS 系システムフォントは 'dlig' を持たないため、互換性の
 #: 観点でも削除する。'liga' は fi/fl など語を壊さない合字のみなので残す。
 UNWANTED_GSUB_FEATURES = ("dlig",)
+
+#: 生成フォントで置き換える Name テーブルのレコード ID。
+RENAMED_NAME_IDS = frozenset({1, 2, 3, 4, 5, 6, 16, 17, 25})
 
 #: 組文字 (CJK 互換文字 U+3200-U+33FF) のコードポイント範囲。この範囲の文字は
 #: 「グラム」→「㌘」のように語の一部を 1 文字へ潰す合字の置換先になる。
@@ -326,9 +331,7 @@ def configure_font_metadata(
 
     # 1. Clean and set Name Table
     name_table = font["name"]
-    name_table.names = [
-        r for r in name_table.names if r.nameID not in [1, 2, 3, 4, 5, 6, 16, 17, 25]
-    ]
+    name_table.names = [r for r in name_table.names if r.nameID not in RENAMED_NAME_IDS]
 
     # Set Version (NameID 5)
     name_table.setName(version, 5, 3, 1, 0x0409)
@@ -344,21 +347,24 @@ def configure_font_metadata(
     # 2. Configure OS/2 Table for 100% GDI Compatibility
     if "OS/2" in font:
         os2 = font["OS/2"]
+        os2_table = cast("Any", os2)
         os2.ulCodePageRange1 = codepage1
         os2.ulCodePageRange2 = codepage2
-        os2.sFamilyClass = family_class
-        os2.achVendID = vendor_id
+        os2_table.sFamilyClass = family_class
+        os2_table.achVendID = vendor_id
         if panose:
             for p_attr, p_val in panose.items():
                 setattr(os2.panose, p_attr, p_val)
 
     # 3. Configure Post Table
     if "post" in font:
-        font["post"].isFixedPitch = is_fixed_pitch
+        post_table = cast("Any", font["post"])
+        post_table.isFixedPitch = is_fixed_pitch
 
     # 4. Configure Head Table
     if "head" in font:
-        font["head"].flags = head_flags
+        head_table = cast("Any", font["head"])
+        head_table.flags = head_flags
 
     # 5. Configure Gasp Table (Force ClearType / Anti-aliasing for all sizes)
     if "gasp" in font:
@@ -374,14 +380,22 @@ def configure_font_metadata(
     return font
 
 
-def ensure_extracted_fonts(base_dir):
+class FontZipInfo(TypedDict):
+    """Location and required file for one Noto font family archive."""
+
+    zip_names: list[str]
+    check_file: str
+    url: str
+
+
+def ensure_extracted_fonts(base_dir: str) -> None:
     """Check if extracted_noto_fonts contains required fonts.
     If missing, automatically extract from ZIP files placed in base_dir.
     If ZIP files are also missing, display an informative error and exit.
     """
     extracted_dir = os.path.join(base_dir, "extracted_noto_fonts")
 
-    font_zips = {
+    font_zips: dict[str, FontZipInfo] = {
         "Noto_Sans_JP": {
             "zip_names": ["Noto_Sans_JP.zip", "NotoSansJP.zip"],
             "check_file": os.path.join("Noto_Sans_JP", "static", "NotoSansJP-Regular.ttf"),
@@ -441,7 +455,7 @@ def ensure_extracted_fonts(base_dir):
         sys.exit(1)
 
 
-def check_uv_environment():
+def check_uv_environment() -> None:
     """Verify that script is executed under an active virtual environment or uv."""
     in_venv = (sys.prefix != getattr(sys, "base_prefix", sys.prefix)) or bool(
         os.environ.get("VIRTUAL_ENV")
@@ -455,7 +469,8 @@ def check_uv_environment():
         sys.exit(1)
 
 
-def main():
+def main() -> None:
+    """Generate every system font and deploy the outputs."""
     check_uv_environment()
     base_dir = os.path.dirname(os.path.abspath(__file__))
     ensure_extracted_fonts(base_dir)
@@ -776,7 +791,10 @@ def main():
                     3,
                     1,
                     0x411,
-                ): "\u30e1\u30a4\u30ea\u30aa \u30dc\u30fc\u30eb\u30c9 \u30a4\u30bf\u30ea\u30c3\u30af",
+                ): (
+                    "\u30e1\u30a4\u30ea\u30aa \u30dc\u30fc\u30eb\u30c9 "
+                    "\u30a4\u30bf\u30ea\u30c3\u30af"
+                ),
             },
             6: {(3, 1, 0x409): "Meiryo-BoldItalic", (3, 1, 0x411): "Meiryo-BoldItalic"},
         },
@@ -844,7 +862,13 @@ def main():
         "bXHeight": 4,
     }
 
-    def make_yg(src, name_en, name_ja, ps_name, weight="Regular"):
+    def make_yg(
+        src: str,
+        name_en: str,
+        name_ja: str,
+        ps_name: str,
+        weight: str = "Regular",
+    ) -> TTFont:
         return configure_font_metadata(
             src,
             {
@@ -1271,7 +1295,7 @@ def main():
     if os.path.exists(temp_dir):
         print("\n[8/8] Syncing fonts and execution bat scripts to C:\\Temp...")
         for f in os.listdir(dist_dir):
-            if f.endswith(".ttf") or f.endswith(".ttc"):
+            if f.endswith((".ttf", ".ttc")):
                 shutil.copy2(os.path.join(dist_dir, f), os.path.join(temp_dir, f))
         bats = [
             "02_replace_fonts.bat",

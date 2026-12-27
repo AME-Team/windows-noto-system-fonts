@@ -3,37 +3,94 @@ name = "windows-noto-system-fonts"
 version = "0.1.0"
 description = "Replace Windows system fonts with 100% GDI-compatible Google Noto Sans family"
 readme = "README.md"
-requires-python = ">=3.10"
-dependencies = [
-    "fonttools>=4.50.0",
-]
+requires-python = ">=3.11"
+dependencies = ["fonttools>=4.50.0"]
 
 [dependency-groups]
 dev = [
-    "mypy>=1.13.0",
-    "ruff>=0.11.0",
-    "pyright>=1.1.390",
+  "actionlint-py>=1.7.7",
+  "bandit>=1.8.0",
+  "codespell>=2.3.0",
+  "mypy>=1.13.0",
+  "pip-audit>=2.9.0",
+  "pyright>=1.1.390",
+  "ruff>=0.17.0",
+  "shfmt-py>=3.8.0",
+  "shellcheck-py>=0.10.0",
+  "taplo>=0.9.3",
+  "yamllint>=1.35.1",
 ]
 
-[tool.mypy]
-python_version = "3.10"
-ignore_missing_imports = true
-warn_redundant_casts = true
-warn_unused_ignores = true
-
-[tool.pyright]
-venvPath = "."
-venv = ".venv"
-reportMissingTypeStubs = false
-reportAttributeAccessIssue = false
-reportUnknownMemberType = false
-reportUnknownVariableType = false
-reportUnknownArgumentType = false
+[tool.uv]
+package = false
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
+preview = true
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "W"]
-ignore = ["E501"]
+select = ["ALL"]
+ignore = [
+  "missing-trailing-comma",                          # trailing comma: conflicts with the formatter
+  "single-line-implicit-string-concatenation",       # implicit string concat: conflicts with the formatter
+  "incorrect-blank-line-before-class-docstring",     # blank line before class docstring: conflicts with D211
+  "multiline-docstring-summary-on-first-line",       # multi-line summary on the second line: conflicts with D212
+  "missing-copyright-notice",                        # no per-file copyright header policy in this repository
+  "docstring-summary-without-period",                # Japanese docstrings end with '。', not '.'
+  "docstring-summary-without-terminal-punctuation",  # Japanese docstrings end with '。', not ASCII punctuation
+  "missing-blank-line-after-last-docstring-section", # Japanese docstrings do not use NumPy section spacing
+  "incorrect-blank-line-after-docstring-summary",    # Japanese summary and body spacing is intentional
+  "missing-docstring-returns-section",               # returns/raises sections are described in prose instead
+  "missing-docstring-yields-section",
+  "undocumented-raised-exception",
+  "extraneous-docstring-exception",
+  "string-literal-in-exception",                     # short exception messages are clearer inline
+  "f-string-in-exception",
+  "raise-exception-with-message",                    # messages carry file paths and font names
+  "ambiguous-unicode-character-string",              # Japanese text uses full-width punctuation intentionally
+]
+
+[tool.ruff.lint.per-file-ignores]
+"01_build_fonts.py" = [
+  "print",                          # CLI build script reports progress to stdout
+  "os-path-abspath",                # legacy os.path usage is kept to avoid risky refactoring
+  "os-makedirs",
+  "os-path-exists",
+  "os-path-join",
+  "os-path-basename",
+  "os-path-dirname",
+  "os-listdir",
+  "complex-structure",              # the single build pipeline is inherently long
+  "too-many-branches",
+  "too-many-parameters",
+  "too-many-locals",
+  "too-many-statements",
+  "too-many-positional-parameters",
+  "magic-value-comparison",
+]
+"scripts/*.py" = ["print"] # command-line checks print findings to stdout/stderr
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+files = ["01_build_fonts.py", "scripts"]
+
+[[tool.mypy.overrides]]
+module = ["fontTools", "fontTools.*"]
+ignore_missing_imports = true
+
+[tool.pyright]
+include = ["01_build_fonts.py", "scripts"]
+exclude = [".venv", "node_modules", "dist", "extracted_noto_fonts"]
+typeCheckingMode = "strict"
+pythonVersion = "3.11"
+reportMissingTypeStubs = false
+reportUnknownMemberType = false
+reportUnknownVariableType = false
+reportUnknownArgumentType = false
+reportUnknownParameterType = false
+
+[tool.bandit]
+exclude_dirs = [".venv", "node_modules", "dist", "extracted_noto_fonts"]

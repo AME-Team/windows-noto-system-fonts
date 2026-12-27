@@ -1,6 +1,6 @@
 # Windows 主要システムフォント一括置き換え (Noto Font Upserter)
 
-Windows 11 / 10 の主要なシステムフォント（日本語・英語・等幅）を、Google Noto フォントファミリー（Noto Sans JP、Noto Sans、Noto Sans Mono）に一括置き換えするツールセットです。
+Windows 11 / 10 の主要なシステムフォント（日本語・英語・等幅）を Google Noto フォントファミリーに一括置き換えするツールセットです。対象は Noto Sans JP、Noto Sans、Noto Sans Mono です。
 
 > [!CAUTION]
 >
@@ -24,21 +24,24 @@ Windows 11 / 10 の主要なシステムフォント（日本語・英語・等�
 ## 🚀 特徴
 
 1. **完全 GDI 互換（脱・文字化け「■」）**:
-   - 古い Windows ダイアログ（MS Shell Dlg / GDI）が要求する `OS/2` コードページテーブル（CP932/Shift_JIS、OEM）、Panose 値、ファミリークラスを 100% 互換化。
+   - 古い Windows ダイアログ（MS Shell Dlg / GDI）が要求する設定を 100% 互換化します。対象は `OS/2` コードページテーブル（CP932/Shift_JIS、OEM）、Panose 値、ファミリークラスです。
    - レガシー描画エンジンによる欧文フォント（Bahnschrift）への誤フォールバックを防止し、すべてのコントロールで確実に日本語を表示します。
 
 2. **アンチエイリアス強制（脱・ギザギザビットマップ）**:
-   - `gasp` テーブルを最適化（全サイズ ClearType 強制）し、本物の MS UI Gothic のような 9pt での荒いドット絵ビットマップを表示させず、**常に滑らかで美しい Noto Sans JP のアウトライン** でレンダリングします。
+   - `gasp` テーブルを最適化します（全サイズ ClearType 強制）。これにより本物の MS UI Gothic のような荒いドット絵ビットマップを表示させません。代わりに **常に滑らかで美しい Noto Sans JP のアウトライン** でレンダリングします。
 
 3. **主要フォントを完全網羅**:
-   - 日本語: メイリオ (Meiryo / Meiryo UI)、游ゴシック (Yu Gothic / Yu Gothic UI)、ＭＳ ゴシック (MS Gothic / MS PGothic / MS UI Gothic)、ＭＳ 明朝 (MS Mincho / MS PMincho)
-   - 英語: Segoe UI, Arial, Calibri, Tahoma, Verdana
+   - 日本語フォントにはメイリオ (Meiryo / Meiryo UI) と游ゴシック (Yu Gothic / Yu Gothic UI) を含みます。
+   - ＭＳ ゴシック (MS Gothic / MS PGothic / MS UI Gothic) と ＭＳ 明朝 (MS Mincho / MS PMincho) も含みます。
+   - 英語: Segoe UI / Arial / Calibri / Tahoma / Verdana
    - 等幅: Consolas, Cascadia Mono / Code, Courier New
 
 4. **組文字合字の無効化（「プログラム」の文字潰れ防止）**:
    - Noto Sans JP の任意合字（`dlig`）には「グラム」→「㌘」などの組文字が定義されています。Windows の一部の画面ではこれが適用され、**「更新プログラム」が「更新プロ㌘」** と表示されます。
-   - 生成時に `dlig` を機能ごと削除するため、置き換え後も本来の表記で表示されます。`dlig` には記号の合字（`!!` → `‼` など）や日付・数量の組文字も含まれるため、それらも併せて無効になります（元の MS 系システムフォントも `dlig` を持たないため、挙動が揃います）。
-   - 対象は Noto Sans JP から生成する日本語フォント（MS ゴシック / MS 明朝 / メイリオ / 游ゴシック）です。`dlig` の削除は生成する全フォントに適用するため、元フォントが `dlig`（組文字・記号の合字や欧文の任意合字）を持つ場合はそれらも無効になります。今回の元フォントで `dlig` を持つのは日本語フォントだけです。
+   - 生成時に `dlig` を機能ごと削除するため、置き換え後も本来の表記で表示されます。`dlig` には記号の合字（`!!` → `‼` など）や日付・数量の組文字も含まれます。
+   - これらも併せて無効になります。元の MS 系システムフォントも `dlig` を持たないため、挙動が揃います。
+   - 対象は Noto Sans JP から生成する日本語フォント（MS ゴシック / MS 明朝 / メイリオ / 游ゴシック）です。
+   - `dlig` の削除は生成する全フォントに適用するため、元フォントが `dlig` を持つ場合はそれらも無効になります。今回の元フォントで `dlig` を持つのは日本語フォントだけです。
 
 ---
 
@@ -55,9 +58,11 @@ windows-noto-system-fonts/
 ├── 03_clear_font_cache.bat        # フォントキャッシュクリアバッチ
 ├── 04_restore_all_fonts.bat       # 全フォント一括ロールバックバッチ
 ├── 05_restore_msgothic_only.bat   # msgothic.ttc のみ緊急ロールバックバッチ
-├── .pre-commit-config.yaml        # 静的解析 & Gate 1 AIレビュー設定
-├── .ame-review/                   # AME AI Review System 設定・プロンプト
-├── .github/workflows/             # CI / PR レビュー ワークフロー
+├── .pre-commit-config.yaml        # 静的解析の単一ソース（全フック）
+├── .static-analysis.json          # 全拡張子とフックの対応表
+├── package.json                   # markdownlint / textlint / prettier ツール
+├── .github/workflows/             # PR 時 Static Analysis ワークフロー
+├── scripts/                       # 抑制コメント・拡張子網羅・バッチ検査スクリプト
 ├── Noto_Sans_JP.zip               # 【要配置】Google Fonts原本ZIP（※Git除外）
 ├── Noto_Sans.zip                  # 【要配置】Google Fonts原本ZIP（※Git除外）
 ├── Noto_Sans_Mono.zip             # 【要配置】Google Fonts原本ZIP（※Git除外）
@@ -85,8 +90,29 @@ winget install --id=astral-sh.uv
 プロジェクトの依存関係の初期化：
 
 ```powershell
-uv sync
+uv sync --locked --group dev
 ```
+
+静的解析（markdownlint / textlint / prettier / taplo）には **Node.js 22 以上** も必要です。あわせて以下を実行してください：
+
+```powershell
+npm ci
+pre-commit install --install-hooks
+```
+
+### 静的解析（超厳格ゲート）
+
+コミット前と PR 時に、pre-commit の全フックをローカルと CI で同一条件で実行します。
+
+```powershell
+pre-commit run --all-files
+```
+
+- 全拡張子カバレッジは `scripts/check_static_analysis_coverage.py` が検証します。未対応拡張子を追加すると失敗します。
+- 抑制コメント（noqa、type ignore、eslint-disable など）は禁止です。検出時は `scripts/check_suppression_comments.py` が失敗します。
+- Python は ruff (ALL + preview)、ruff format、mypy strict、pyright `--warnings`、bandit、semgrep を実行します。
+- 依存関係とセキュリティは pip-audit、npm audit（全 severity）、npm ls、gitleaks を実行します。
+- PR を作成すると GitHub Actions の Static Analysis が同じフックを実行します。green になるまで修正してください。
 
 ---
 
@@ -97,11 +123,11 @@ uv sync
 ライセンス保護およびリポジトリ容量節約のため、フォントバイナリは同梱していません。
 初回実行前に、Google Fonts 公式サイトから以下の **3 つのフォントファミリー（ZIP）** をダウンロードし、**プロジェクトのルートディレクトリにそのまま配置** してください：
 
-| フォントファミリー | ダウンロードURL | 配置するZIPファイル名 |
-| :--- | :--- | :--- |
-| **Noto Sans JP** | [Google Fonts: Noto Sans JP](https://fonts.google.com/specimen/Noto+Sans+JP) | `Noto_Sans_JP.zip` |
-| **Noto Sans** | [Google Fonts: Noto Sans](https://fonts.google.com/specimen/Noto+Sans) | `Noto_Sans.zip` |
-| **Noto Sans Mono** | [Google Fonts: Noto Sans Mono](https://fonts.google.com/specimen/Noto+Sans+Mono) | `Noto_Sans_Mono.zip` |
+| フォントファミリー | ダウンロードURL                                                                  | 配置するZIPファイル名 |
+| :----------------- | :------------------------------------------------------------------------------- | :-------------------- |
+| **Noto Sans JP**   | [Google Fonts: Noto Sans JP](https://fonts.google.com/specimen/Noto+Sans+JP)     | `Noto_Sans_JP.zip`    |
+| **Noto Sans**      | [Google Fonts: Noto Sans](https://fonts.google.com/specimen/Noto+Sans)           | `Noto_Sans.zip`       |
+| **Noto Sans Mono** | [Google Fonts: Noto Sans Mono](https://fonts.google.com/specimen/Noto+Sans+Mono) | `Noto_Sans_Mono.zip`  |
 
 > [!TIP]
 > 各ページの右上にある **「Download family」** ボタンから ZIP ファイルを取得できます。
@@ -129,7 +155,8 @@ uv run 01_build_fonts.py
    C:\Temp\02_replace_fonts.bat
    ```
 
-   ※`C:\Temp\02_replace_fonts.bat` が自動的に本プロジェクトの `dist/` フォルダ内のフォントを検出して `C:\Windows\Fonts` へ安全に上書きコピーします（元フォントは `.bak` に自動バックアップされます）。
+   ※`C:\Temp\02_replace_fonts.bat` が自動的に本プロジェクトの `dist/` フォルダ内のフォントを検出します。そして `C:\Windows\Fonts` へ安全に上書きコピーします（元フォントは `.bak` に自動バックアップされます）。
+
 4. 完了後、`exit` と入力して通常通り Windows を起動します。
 
 ### ステップ 3: フォントキャッシュのクリア
